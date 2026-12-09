@@ -1,0 +1,173 @@
+
+--[[
+    NB ESP - VIOLENCE DISTRICT
+    Roblox Studio - LocalScript
+]]
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local KillerESP = true
+local PlayerESP = true
+
+local Highlights = {}
+
+-- GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "NB_ESP_GUI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = PlayerGui
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(260, 220)
+Main.Position = UDim2.new(0.5, -130, 0.5, -110)
+Main.BackgroundColor3 = Color3.fromRGB(10, 15, 30)
+Main.BorderSizePixel = 0
+Main.Active = true
+Main.Draggable = true
+Main.Parent = ScreenGui
+
+local Corner = Instance.new("UICorner")
+Corner.CornerRadius = UDim.new(0, 12)
+Corner.Parent = Main
+
+local Stroke = Instance.new("UIStroke")
+Stroke.Color = Color3.fromRGB(0, 170, 255)
+Stroke.Thickness = 2
+Stroke.Parent = Main
+
+-- Header
+local Header = Instance.new("TextLabel")
+Header.Size = UDim2.new(1, -45, 0, 40)
+Header.Position = UDim2.fromOffset(10, 0)
+Header.BackgroundTransparency = 1
+Header.Text = "NB ESP | VIOLENCE"
+Header.TextColor3 = Color3.fromRGB(0, 200, 255)
+Header.Font = Enum.Font.GothamBold
+Header.TextSize = 16
+Header.Parent = Main
+
+-- Close button
+local Close = Instance.new("TextButton")
+Close.Size = UDim2.fromOffset(35, 30)
+Close.Position = UDim2.new(1, -40, 0, 5)
+Close.Text = "X"
+Close.TextColor3 = Color3.new(1, 1, 1)
+Close.BackgroundColor3 = Color3.fromRGB(180, 35, 45)
+Close.Parent = Main
+
+-- Create toggle
+local function CreateButton(text, position, color)
+    local Button = Instance.new("TextButton")
+    Button.Size = UDim2.new(1, -30, 0, 42)
+    Button.Position = position
+    Button.BackgroundColor3 = Color3.fromRGB(20, 30, 50)
+    Button.TextColor3 = color
+    Button.Font = Enum.Font.GothamBold
+    Button.TextSize = 14
+    Button.Text = text
+    Button.Parent = Main
+
+    local Corner = Instance.new("UICorner")
+    Corner.CornerRadius = UDim.new(0, 8)
+    Corner.Parent = Button
+
+    return Button
+end
+
+local KillerButton = CreateButton(
+    "ESP KILLER : ON",
+    UDim2.fromOffset(15, 65),
+    Color3.fromRGB(255, 65, 65)
+)
+
+local PlayerButton = CreateButton(
+    "ESP PLAYER : ON",
+    UDim2.fromOffset(15, 120),
+    Color3.fromRGB(65, 255, 100)
+)
+
+-- Minimize / Open
+local OpenButton = Instance.new("TextButton")
+OpenButton.Size = UDim2.fromOffset(100, 38)
+OpenButton.Position = UDim2.fromOffset(15, 200)
+OpenButton.Text = "OPEN NB ESP"
+OpenButton.BackgroundColor3 = Color3.fromRGB(10, 30, 60)
+OpenButton.TextColor3 = Color3.fromRGB(0, 200, 255)
+OpenButton.Font = Enum.Font.GothamBold
+OpenButton.Visible = false
+OpenButton.Parent = ScreenGui
+
+local function UpdateESP()
+    for player, highlight in pairs(Highlights) do
+        if not player.Parent or not player.Character then
+            highlight:Destroy()
+            Highlights[player] = nil
+        else
+            local isKiller = player:GetAttribute("Role") == "Killer"
+                or player:GetAttribute("IsKiller") == true
+
+            if isKiller and KillerESP then
+                highlight.Enabled = true
+                highlight.FillColor = Color3.fromRGB(255, 0, 0)
+                highlight.OutlineColor = Color3.fromRGB(255, 100, 100)
+            elseif not isKiller and PlayerESP then
+                highlight.Enabled = true
+                highlight.FillColor = Color3.fromRGB(0, 255, 0)
+                highlight.OutlineColor = Color3.fromRGB(100, 255, 100)
+            else
+                highlight.Enabled = false
+            end
+        end
+    end
+
+    for _, player in ipairs(Players:GetPlayers()) do
+        if player ~= LocalPlayer and player.Character then
+            if not Highlights[player] then
+                local highlight = Instance.new("Highlight")
+                highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+                highlight.Adornee = player.Character
+                highlight.Parent = player.Character
+                Highlights[player] = highlight
+            end
+        end
+    end
+end
+
+KillerButton.MouseButton1Click:Connect(function()
+    KillerESP = not KillerESP
+    KillerButton.Text = "ESP KILLER : " ..
+        (KillerESP and "ON" or "OFF")
+    UpdateESP()
+end)
+
+PlayerButton.MouseButton1Click:Connect(function()
+    PlayerESP = not PlayerESP
+    PlayerButton.Text = "ESP PLAYER : " ..
+        (PlayerESP and "ON" or "OFF")
+    UpdateESP()
+end)
+
+Close.MouseButton1Click:Connect(function()
+    Main.Visible = false
+    OpenButton.Visible = true
+end)
+
+OpenButton.MouseButton1Click:Connect(function()
+    Main.Visible = true
+    OpenButton.Visible = false
+end)
+
+Players.PlayerRemoving:Connect(function(player)
+    if Highlights[player] then
+        Highlights[player]:Destroy()
+        Highlights[player] = nil
+    end
+end)
+
+RunService.Heartbeat:Connect(UpdateESP)
+
+print("NB ESP Loaded!")
